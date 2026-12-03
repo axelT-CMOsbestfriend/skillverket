@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateSkill, hasApiKey, type GenerateInput } from "@/lib/claude";
 import { DEMO_SKILL, rateLimit } from "@/lib/generator-fallback";
+import { taskValidationMessage } from "@/lib/task-validation";
 
 export const runtime = "nodejs";
 
@@ -17,11 +18,9 @@ export async function POST(request: Request) {
   }
 
   const task = (body.task ?? "").trim();
-  if (task.length < 8) {
-    return NextResponse.json(
-      { error: "Beskriv uppgiften lite mer utförligt (minst en mening)." },
-      { status: 400 }
-    );
+  const taskError = taskValidationMessage(task);
+  if (taskError) {
+    return NextResponse.json({ error: taskError }, { status: 400 });
   }
 
   // Saknas nyckel → demo-läge (sajten ska aldrig se trasig ut).
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       markdown: DEMO_SKILL,
       mode: "demo" as const,
-      note: "Demo-läge: ingen API-nyckel är kopplad, så det här är ett förinspelat exempel. Med en nyckel genereras en skill utifrån just din uppgift.",
+      note: "Ingen API-nyckel är kopplad, så det här är alltid samma förinspelade exempel. Det ändras inte utifrån uppgiften du skrev. Med en nyckel genereras en skill utifrån just din text.",
     });
   }
 
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       markdown: DEMO_SKILL,
       mode: "demo" as const,
-      note: "Du har nått gränsen för antal genereringar den här timmen. Här är ett exempel så länge — försök igen senare.",
+      note: "Du har nått gränsen för antal genereringar den här timmen. Här är samma förinspelade exempel oavsett uppgift — försök igen senare.",
     });
   }
 
