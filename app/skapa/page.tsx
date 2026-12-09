@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function SkapaPage() {
   return (
-    <div className="mx-auto max-w-5xl px-6 py-12">
+    <div className="mx-auto w-full max-w-6xl px-6 py-12 min-[1440px]:max-w-[1500px]">
       <Link
         href="/#katalog"
         className="inline-flex items-center gap-1.5 text-sm font-500 text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]"
