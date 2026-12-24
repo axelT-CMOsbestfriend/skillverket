@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Info, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import SkillActions from "@/components/SkillActions";
-import { taskValidationMessage } from "@/lib/task-validation";
+import { MAX_FIELD_LENGTH, MAX_TASK_LENGTH, taskValidationMessage } from "@/lib/task-validation";
 
 interface Result {
   markdown: string;
@@ -98,6 +98,7 @@ export default function GeneratorForm() {
             value={task}
             onChange={(e) => updateTask(e.target.value)}
             rows={8}
+            maxLength={MAX_TASK_LENGTH}
             aria-invalid={taskError ? true : undefined}
             aria-describedby={taskError ? "task-error" : undefined}
             placeholder="T.ex. Skriva ett månatligt nyhetsbrev till våra befintliga B2B-kunder…"
@@ -236,6 +237,7 @@ function Field({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        maxLength={MAX_FIELD_LENGTH}
         placeholder={placeholder}
         className="w-full rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-cobalt)]"
       />

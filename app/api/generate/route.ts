@@ -1,23 +1,29 @@
 import { NextResponse } from "next/server";
-import { generateSkill, hasApiKey, type GenerateInput } from "@/lib/claude";
+import { generateSkill, hasApiKey } from "@/lib/claude";
 import { DEMO_SKILL, rateLimit } from "@/lib/generator-fallback";
-import { taskValidationMessage } from "@/lib/task-validation";
+import { MAX_FIELD_LENGTH, taskValidationMessage } from "@/lib/task-validation";
 
 export const runtime = "nodejs";
 
-interface Body extends Partial<GenerateInput> {
-  task?: string;
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function optional(value: unknown): string | undefined {
+  return text(value).slice(0, MAX_FIELD_LENGTH) || undefined;
 }
 
 export async function POST(request: Request) {
-  let body: Body;
+  let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Body;
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object") throw new Error("inte ett objekt");
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Ogiltig förfrågan." }, { status: 400 });
   }
 
-  const task = (body.task ?? "").trim();
+  const task = text(body.task);
   const taskError = taskValidationMessage(task);
   if (taskError) {
     return NextResponse.json({ error: taskError }, { status: 400 });
@@ -49,9 +55,9 @@ export async function POST(request: Request) {
   try {
     const markdown = await generateSkill({
       task,
-      channel: body.channel?.trim() || undefined,
-      tone: body.tone?.trim() || undefined,
-      industry: body.industry?.trim() || undefined,
+      channel: optional(body.channel),
+      tone: optional(body.tone),
+      industry: optional(body.industry),
     });
     return NextResponse.json({ markdown, mode: "live" as const });
   } catch (err) {
