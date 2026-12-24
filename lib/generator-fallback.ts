@@ -41,13 +41,21 @@ välj en annan.`;
 // men räcker för att skydda demon mot uppenbart missbruk.
 const WINDOW_MS = 60 * 60 * 1000; // 1 timme
 const MAX_PER_WINDOW = 5;
+const MAX_TOTAL_PER_WINDOW = 60; // alla besökare tillsammans, om någon byter ip-adress
 const hits = new Map<string, number[]>();
 
 export function rateLimit(ip: string): { allowed: boolean; remaining: number } {
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(ip, recent);
+  // Glöm gamla besökare, så att listan inte växer för evigt
+  let total = 0;
+  for (const [key, times] of hits) {
+    const active = times.filter((t) => now - t < WINDOW_MS);
+    if (active.length === 0) hits.delete(key);
+    else hits.set(key, active);
+    total += active.length;
+  }
+  const recent = hits.get(ip) ?? [];
+  if (recent.length >= MAX_PER_WINDOW || total >= MAX_TOTAL_PER_WINDOW) {
     return { allowed: false, remaining: 0 };
   }
   recent.push(now);
